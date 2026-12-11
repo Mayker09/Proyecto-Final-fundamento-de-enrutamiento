@@ -1,11 +1,12 @@
-! ============================================================================
-! NOTA: Las lineas que empiezan con "!" son comentarios. IOS las ignora, asi
-! que puedes copiar y pegar todo el bloque de cada dispositivo sin problema.
-! ============================================================================
+# Configuración completa del proyecto final
 
-! ============================================================================
-! SW1 - SWITCH DE ACCESO/DISTRIBUCION (EDIFICIO ACADEMICO)
-! ----------------------------------------------------------------------------
+> Las líneas que empiezan con `!` son comentarios: IOS las ignora, así que cada bloque se puede copiar y pegar completo en la consola.
+> Matrícula: 20242390 · Mayker Rafael Pimentel Padilla
+
+## SW1
+*Switch de acceso/distribucion (edificio academico)*
+
+```text
 ! Pertenece a la red del edificio academico, que usa otro esquema de VLANs:
 ! 300 Docentes-Estudiantes, 500 Academicos y 999 Admin-Nativa.
 !  - Spanning tree Rapid-PVST con prioridad 8192: es el root secundario; el
@@ -16,10 +17,6 @@
 !  - f0/23-24 forman un EtherChannel (port-channel 1, LACP) hacia SW2, en
 !    trunk con nativa 999 y VLANs 300, 500 y 999.
 !  - g0/1 es el trunk hacia R1 (el router de esta red), con las mismas VLANs.
-! ============================================================================
-===================================
-SW1 
-================
 enable
 configure terminal
 hostname SW1
@@ -54,12 +51,12 @@ switchport trunk native vlan 999
 switchport trunk allowed vlan 300,500,999
 end
 wr
-======
+```
 
+## SW2
+*Switch de acceso/distribucion (edificio academico) - root bridge*
 
-! ============================================================================
-! SW2 - SWITCH DE ACCESO/DISTRIBUCION (EDIFICIO ACADEMICO) - ROOT BRIDGE
-! ----------------------------------------------------------------------------
+```text
 ! Gemelo de SW1, con las mismas VLANs (300, 500, 999) y la misma estructura.
 !  - Prioridad 4096 en Rapid-PVST: es el Root Bridge de la red academica, asi
 !    el trafico fluye hacia SW2 como camino principal.
@@ -68,10 +65,6 @@ wr
 !  - EtherChannel f0/23-24 (port-channel 1) hacia SW1 y trunk g0/1 hacia R2.
 !  - Tener dos switches y dos routers da redundancia: si uno falla, el otro
 !    mantiene el servicio.
-! ============================================================================
-===================================
-SW2
-================
 enable
 configure terminal
 hostname SW2
@@ -106,11 +99,12 @@ switchport trunk native vlan 999
 switchport trunk allowed vlan 300,500,999
 end
 wr
+```
 
+## R1
+*Router del edificio academico (hsrp standby)*
 
-! ============================================================================
-! R1 - ROUTER DEL EDIFICIO ACADEMICO (HSRP STANDBY)
-! ----------------------------------------------------------------------------
+```text
 ! Hace de gateway para las VLANs 300 y 500 usando router-on-a-stick:
 ! una sola interfaz fisica (g0/0) dividida en subinterfaces con dot1Q.
 !  - g0/0.300 (23.90.64.2/21) y g0/0.500 (23.90.75.34/27) son las
@@ -123,10 +117,6 @@ wr
 !  - g0/0/0 (23.90.75.102/30) es el enlace punto a punto hacia R3.
 !  - Rutas estaticas hacia las redes del edificio principal y enlaces via R3,
 !    mas una ruta por defecto para salir a Internet.
-! ============================================================================
-======================
-R1
-======================
 enable
 configure terminal
 hostname R1
@@ -167,11 +157,12 @@ ip route  23.90.75.104 255.255.255.252  23.90.75.101
 ip route 0.0.0.0 0.0.0.0  23.90.75.101
 end
 wr
+```
 
+## R2
+*Router del edificio academico (hsrp activo)*
 
-! ============================================================================
-! R2 - ROUTER DEL EDIFICIO ACADEMICO (HSRP ACTIVO)
-! ----------------------------------------------------------------------------
+```text
 ! Pareja redundante de R1, conectado a SW2 por g0/1 con subinterfaces dot1Q.
 !  - Mismas VLANs (300, 500, 999) y mismas IPs virtuales HSRP que R1, pero con
 !    prioridad 110: R2 es el router ACTIVO y reenvia el trafico de los
@@ -180,10 +171,6 @@ wr
 !  - El helper-address apunta a 23.90.75.105 (su enlace con R3) para el DHCP.
 !  - g0/1/0 (23.90.75.106/30) conecta con R3.
 !  - Rutas estaticas hacia el edificio principal y ruta por defecto via R3.
-! ============================================================================
-=========================================
-R2
-======
 enable
 configure terminal
 hostname R2
@@ -224,11 +211,12 @@ ip route  23.90.75.100 255.255.255.252  23.90.75.105
 ip route 0.0.0.0 0.0.0.0  23.90.75.105
 end
 wr
+```
 
+## R3
+*Router central: servidor dhcp y salida a internet*
 
-! ============================================================================
-! R3 - ROUTER CENTRAL: SERVIDOR DHCP Y SALIDA A INTERNET
-! ----------------------------------------------------------------------------
+```text
 ! Es el punto de union de toda la red. Tiene cuatro funciones:
 !  1) Interconexion: un enlace /30 hacia R1 (23.90.75.101), otro hacia R2
 !     (23.90.75.105), otro hacia SWM1 (23.90.75.97) y el enlace hacia el ISP
@@ -243,10 +231,6 @@ wr
 !     respaldo con distancia administrativa 10 (ruta flotante). Las redes
 !     del edificio principal se alcanzan por SWM1.
 !  4) Ruta por defecto hacia el ISP (209.165.200.226) para salir a Internet.
-! ============================================================================
-=====================
-R3
-========
 enable
 configure terminal
 hostname R3
@@ -308,11 +292,12 @@ ip route  23.90.72.0 255.255.254.0  23.90.75.98
 ip route 0.0.0.0 0.0.0.0 209.165.200.226
 end
 wr
+```
 
+## SWM1
+*Switch multicapa (capa 3) del edificio principal*
 
-! ============================================================================
-! SWM1 - SWITCH MULTICAPA (CAPA 3) DEL EDIFICIO PRINCIPAL
-! ----------------------------------------------------------------------------
+```text
 ! Es el "cerebro" de la red interna de la sede principal. Al ser capa 3 hace
 ! el enrutamiento entre VLANs (inter-VLAN routing) con interfaces SVI, por eso
 ! se activa "ip routing".
@@ -332,9 +317,6 @@ wr
 !    punto a punto hacia R3.
 !  - Rutas estaticas: hacia la red academica (23.90.64.0/21 y 23.90.75.32/27),
 !    hacia los enlaces entre routers, y ruta por defecto, todo via R3.
-! ============================================================================
-SWM1
-===
 enable
 configure terminal
 hostname SWM1
@@ -411,11 +393,12 @@ ip route  23.90.75.104 255.255.255.252  23.90.75.97
 ip route 0.0.0.0 0.0.0.0  23.90.75.97
 end
 wr
+```
 
+## SW3
+*Switch de acceso (edificio principal)*
 
-! ============================================================================
-! SW3 - SWITCH DE ACCESO (EDIFICIO PRINCIPAL)
-! ----------------------------------------------------------------------------
+```text
 ! Es el switch donde se conectan los equipos de los usuarios y los servidores.
 ! Solo trabaja en capa 2.
 !  - Crea las mismas VLANs (2 a 7) que SWM1, necesario para que los trunks
@@ -428,10 +411,6 @@ wr
 !    trunk con nativa 7 y VLANs 2-7. Da mas ancho de banda y redundancia.
 !  - Rapid-PVST para convergencia rapida de spanning tree; no es root porque
 !    SWM1 tiene la prioridad mas baja.
-! ============================================================================
-================
-SW3
-=================
 enable
 configure terminal
 hostname SW3
@@ -478,21 +457,18 @@ switchport trunk native vlan 7
 switchport trunk allowed vlan 2-7
 end 
 wr
+```
 
+## SW4
+*Switch de acceso para la red inalambrica (wifi)*
 
-! ============================================================================
-! SW4 - SWITCH DE ACCESO PARA LA RED INALAMBRICA (WIFI)
-! ----------------------------------------------------------------------------
+```text
 ! Switch dedicado a conectar los puntos de acceso (AP) de la red WiFi.
 !  - Crea las VLANs 2 a 7 (igual que el resto del edificio principal).
 !  - g0/1 es el trunk hacia SWM1 (g1/0/24); solo permite las VLANs 6 (WIFI) y
 !    7 (nativa), porque es lo unico que este switch necesita transportar.
 !  - f0/2-3 y g0/2 quedan en modo acceso en la VLAN 6: ahi van los AP, que
 !    reciben su IP por DHCP desde R3 y encuentran el WLC con la opcion 43.
-! ============================================================================
-===================
-SW4
-===================
 enable
 configure terminal
 hostname SW4
@@ -523,21 +499,18 @@ switchport mode access
 switchport access vlan 6
 end 
 wr
+```
 
+## ISP
+*Router del proveedor de internet (simulado)*
 
-! ============================================================================
-! ISP - ROUTER DEL PROVEEDOR DE INTERNET (SIMULADO)
-! ----------------------------------------------------------------------------
+```text
 ! Representa la nube de Internet.
 !  - g0/0/0 (209.165.200.226/29) es el enlace publico hacia R3.
 !  - g0/0 (8.8.8.1/24) simula la red donde esta el servidor externo (por
 !    ejemplo el DNS 8.8.8.8) para probar conectividad hacia afuera.
 !  - Ruta estatica 23.90.0.0/16 hacia R3 (209.165.200.225): resume toda la red
 !    de la empresa para que el ISP sepa devolver el trafico de respuesta.
-! ============================================================================
-==========================================================
-ISP
-=======================================================
 enable
 configure terminal
 hostname ISP
@@ -552,8 +525,8 @@ exit
 ip route  23.90.0.0 255.255.0.0 209.165.200.225
 end
 wr
+```
 
+## WLC y conexiones inalámbricas
 
-===========================================================================
-VIDEO 3 WLC Y CONEXIONES INALAMBRICAS
-==================================================
+*Pendiente: Video 3 – WLC y conexiones inalámbricas.*
